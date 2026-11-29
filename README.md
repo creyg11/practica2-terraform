@@ -161,7 +161,7 @@ Los dos `main.tf` conectan estos módulos. La carpeta `modules/http-healthcheck`
 | Qué cambia en prod | Qué ocurre en la siguiente visita a `/jugadores` |
 |---|---|
 | Las tres réplicas están disponibles | Nginx reparte las peticiones con *round robin*. El campo **Instancia web** permite ver quién sirvió cada respuesta. |
-| Se para una réplica | Si falla la conexión, Nginx puede reintentar el GET contra otra réplica. `make failover` muestra los nombres que siguen respondiendo. |
+| Se para una réplica | Mientras Nginx actualiza los destinos puede haber un 502 puntual. `make failover` muestra las rondas fallidas y comprueba el reparto con ocho peticiones consecutivas entre las dos réplicas restantes. Al arrancar la tercera, comprueba doce peticiones entre las tres. |
 | Se recrea una réplica con otra IP | Docker actualiza el alias `web`. La directiva `resolve` permite a Nginx renovar los destinos del grupo manteniendo la misma configuración. |
 | Se paran todas | Nginx queda accesible, pero carece de un servidor Flask al que entregar el GET y puede responder **502 Bad Gateway**. La alerta mide cuánto dura la caída. |
 

@@ -107,19 +107,37 @@ redes() {
 }
 
 replicas() {
-    local e=$1 prefix base expected pages observed n minimum
+    local e=$1 prefix base expected pages observed n minimum requests
+    local deadline=$((SECONDS + ${3:-0})) attempt=1
     prefix=$(web_prefix "$e")
     base=$(url "$e" nginx)
-    expected=$(docker ps --format '{{.Names}}' | grep -Ex "${prefix}-[0-9]+" | sort -u)
-    n=$(wc -l <<< "$expected")
+    expected=$(docker ps --format '{{.Names}}' | awk -v re="^${prefix}-[0-9]+$" '$0 ~ re' | sort -u)
+    n=$(awk 'NF {n++} END {print n+0}' <<< "$expected")
     minimum=2
     if [[ $e == prod ]]; then minimum=3; fi
     (( n >= ${2:-$minimum} )) || { echo "Solo hay $n réplicas activas en $e" >&2; return 1; }
-    # curl reutiliza la conexión al balanceador. Cada página identifica su réplica en el HTML.
-    pages=$(get "$base/jugadores?turno=[1-$((n * 4))]" | sed -n 's/.*Instancia web: <strong>\([^<]*\)<\/strong>.*/\1/p')
-    printf '%s · %s/jugadores\n%s\n' "$e" "$base" "$pages"
-    observed=$(sort -u <<< "$pages")
-    [[ $observed == "$expected" ]] || { echo "La web no mostró todas las réplicas activas." >&2; return 1; }
+    requests=$((n * 4))
+    # Una ronda válida exige todas las respuestas y todos los hostnames esperados.
+    # Tras cambiar las réplicas, el DNS y los workers pueden tardar en actualizarse.
+    while :; do
+        if pages=$(get "$base/jugadores?turno=[1-$requests]" | sed -n 's/.*Instancia web: <strong>\([^<]*\)<\/strong>.*/\1/p'); then
+            observed=$(sort -u <<< "$pages")
+            if [[ $observed == "$expected" ]] && [[ $(wc -l <<< "$pages") -eq $requests ]]; then
+                printf '%s · %s/jugadores · ronda %s: %s peticiones correctas\n%s\n' "$e" "$base" "$attempt" "$requests" "$pages"
+                return 0
+            fi
+            printf 'Ronda %s incompleta. Réplicas observadas: %s\n' "$attempt" "$(paste -sd ' ' <<< "$observed")" >&2
+        else
+            echo "Ronda $attempt interrumpida al consultar /jugadores." >&2
+        fi
+        if (( SECONDS >= deadline )); then
+            printf 'Falló la comprobación del reparto. Réplicas esperadas:\n%s\n' "$expected" >&2
+            return 1
+        fi
+        echo "Esperando al balanceador antes de repetir la ronda completa…" >&2
+        sleep 1
+        attempt=$((attempt + 1))
+    done
 }
 
 psql_env() {
@@ -340,12 +358,10 @@ failover() {
     pause "Enter para parar web-2 y enseñar que las otras siguen atendiendo."
     stopped=("$prod-web-2")
     docker stop "${stopped[@]}"
-    wait_web
-    replicas prod 2
+    replicas prod 2 30
     pause "Muestra en Grafana las réplicas activas. Enter para restaurar web-2."
     restore
-    sleep 6  # El resolver de Nginx conserva la respuesta DNS durante 5 segundos.
-    replicas prod
+    replicas prod 3 30
 }
 
 alert_state() {
