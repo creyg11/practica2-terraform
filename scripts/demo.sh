@@ -434,6 +434,7 @@ case ${1:-demo} in
         ;;
     check|arquitectura|estado|redes|cache|caida-redis|failover|alerta) "$1" ;;
     coach-add|coach-remove) psql_env "$env" < "tests/$1.sql" ;;
+    docker-tabla) psql_env "$env" -c 'SELECT id, nombre, posicion, imagen FROM jugadores ORDER BY id;' ;;
     recrear-db) pause "Enter para recrear PostgreSQL en $env con su volumen existente."; recrear_db "$env" ;;
     docker-ps|docker-stop|docker-start|docker-restart|docker-rm|docker-logs) docker_action "${1#docker-}" "$env" ;;
     replicas|db|persistencia|minio|metricas|logs) "$1" "$env" ;;

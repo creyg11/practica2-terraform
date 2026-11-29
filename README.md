@@ -257,6 +257,7 @@ Los extractos proceden de ejecuciones de la práctica. La primera réplica que r
 | Comprobar el reparto | `make replicas ENV=prod` | Nombre de la réplica en cada respuesta HTML. |
 | Parar y arrancar una réplica | `make docker-stop C=web-2 ENV=prod` y `make docker-start C=web-2 ENV=prod` | Historial de la réplica en Grafana. |
 | Consultar un contenedor | `make docker-ps ENV=prod` y `make docker-logs C=nginx ENV=prod` | Estado de Docker y últimas 30 líneas del balanceador. |
+| Comparar PostgreSQL y MinIO | `make docker-tabla ENV=prod` y después `make minio ENV=prod` | En la fila de David Raya, `imagen` contiene la ruta relativa. La segunda prueba lee los bytes de la foto del bucket `seleccion`. |
 | Generar evidencia para Grafana | `make metricas ENV=prod` y `make logs ENV=prod` | Pico de tráfico y acceso con la marca impresa por el comando. |
 | Ensayar una caída parcial o total | `make failover` o `make alerta` | El primero para una réplica de prod. El segundo las para todas para activar la regla. |
 

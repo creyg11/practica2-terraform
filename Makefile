@@ -9,7 +9,7 @@ endif
 TF = terraform -chdir=environments/$(ENV)
 DEMO = bash scripts/demo.sh
 PRUEBAS = arquitectura estado redes replicas db persistencia cache caida-redis minio metricas logs failover alerta coach-add coach-remove
-DOCKER = docker-ps docker-stop docker-start docker-restart docker-rm docker-logs
+DOCKER = docker-ps docker-stop docker-start docker-restart docker-rm docker-logs docker-tabla
 export C
 
 .PHONY: help init validate plan apply up up-all destroy recrear-db demo check $(PRUEBAS) $(DOCKER)
@@ -36,6 +36,7 @@ help:
 	  '  make alerta            Provocar la alerta real de prod y recuperarla' \
 	  'DOCKER EN DIRECTO (ENV=dev por defecto)' \
 	  '  make docker-ps ENV=prod                   Listar nombres, estado y puertos' \
+	  '  make docker-tabla ENV=prod                Mostrar la tabla jugadores de PostgreSQL con las rutas de las fotos' \
 	  '  make docker-logs C=nginx ENV=prod         Ver las últimas 30 líneas' \
 	  '  make docker-stop C=web-2 ENV=prod         Parar una réplica' \
 	  '  make docker-start C=web-2 ENV=prod        Arrancar el mismo contenedor' \
